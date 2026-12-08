@@ -278,7 +278,13 @@ int main(int argc, char **argv)
 	}
 
 	ehdr = (Elf32_Ehdr *)malloc(sizeof(Elf32_Ehdr));
-	fread(ehdr, sizeof(Elf32_Ehdr), 1, fp);
+	if(fread(ehdr, sizeof(Elf32_Ehdr), 1, fp) != 1)
+	{
+		printf("Cannot read ELF header\n");
+		free(ehdr);
+		fclose(fp);
+		return -1;
+	}
 	
 	phnum = ehdr->e_phnum;
 	phoff = ehdr->e_phoff;
@@ -288,6 +294,13 @@ int main(int argc, char **argv)
 	shentsize = ehdr->e_shentsize;
 	shstrndx = ehdr->e_shstrndx;	
 
+	if(shstrndx >= shnum)
+	{
+		printf("Invalid section header string table index\n");
+		free(ehdr);
+		fclose(fp);
+		return -1;
+	}
 	phdr = (Elf32_Phdr *)malloc(sizeof(Elf32_Phdr)*phnum);	
 	shdr = (Elf32_Shdr *)malloc(sizeof(Elf32_Shdr)*shnum);
 
@@ -347,7 +360,7 @@ int main(int argc, char **argv)
 	free(sym);
 	free(symname);
 
-	close(fp);
+	fclose(fp);
 
 	return 0;
 }
